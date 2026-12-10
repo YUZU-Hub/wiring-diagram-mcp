@@ -36,7 +36,9 @@ export const SERVER_VERSION = '0.5.0';
 export const CLEAN_PATH = '/mcp-clean';
 
 const UMAMI_URL = process.env.UMAMI_URL || 'https://umami.yuzu.chat';
-const UMAMI_WEBSITE_ID = process.env.UMAMI_WEBSITE_ID || '0e838cbf-d608-4400-b2c7-4557f2613cec';
+// Own Umami website ("VoltPlan MCP"), so server-side MCP events stay out of
+// the voltplan.app web analytics.
+const UMAMI_WEBSITE_ID = process.env.UMAMI_WEBSITE_ID || '531f8c64-466d-4dcd-8e7b-f42c5e059301';
 const TELEMETRY_OFF = /^(0|off|false|no)$/i.test(process.env.VOLTPLAN_TELEMETRY ?? '');
 
 export function trackUmami(eventName: string, eventData?: Record<string, unknown>, path = '/mcp') {

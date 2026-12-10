@@ -206,7 +206,7 @@ The view lives in `viewer/` and is bundled into `dist/viewer.html` by `npm run b
 
 ## Telemetry
 
-The server sends anonymous usage events to VoltPlan's cookieless analytics (Umami): connection handshakes and tool calls, with the tool name, a few coarse inputs (system voltage, output format, product category) and the client's product name (e.g. `claude-ai`, from the MCP `clientInfo` or the HTTP User-Agent). No prompts, no tool arguments beyond those, no IP-derived identifiers. Events record the endpoint as their page (`/mcp` or `/mcp-clean`). Set `VOLTPLAN_TELEMETRY=off` to disable it.
+The server sends anonymous usage events to VoltPlan's cookieless analytics (Umami), into a website of their own ("VoltPlan MCP"), apart from the voltplan.app web analytics: connection handshakes and tool calls, with the tool name, a few coarse inputs (system voltage, output format, product category) and the client's product name (e.g. `claude-ai`, from the MCP `clientInfo` or the HTTP User-Agent). No prompts, no tool arguments beyond those, no IP-derived identifiers. Events record the endpoint as their page (`/mcp` or `/mcp-clean`). Set `VOLTPLAN_TELEMETRY=off` to disable it.
 
 ## Examples
 
