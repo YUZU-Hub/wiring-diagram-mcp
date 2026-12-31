@@ -1,11 +1,11 @@
 /**
  * Renders a diagram through VoltPlan's `/api/diagram/generate`.
  *
- * PNG requests ask for `?format=json`, which answers the PNG for the model and
- * text-only hosts plus a light SVG for the MCP App viewer (icons referenced
- * from VoltPlan instead of inlined) in one render. A VoltPlan that predates
- * the JSON mode ignores the parameter and answers the PNG alone; the viewer
- * then shows that PNG.
+ * Asks for `?format=json`, which answers in one render the PNG for the model and
+ * text-only hosts, a light SVG for the MCP App viewer (icons referenced from
+ * VoltPlan instead of inlined) and the warnings about the system: only this mode
+ * has them. A VoltPlan that predates the JSON mode ignores the parameter and
+ * answers the PNG or SVG alone; the viewer then shows that PNG.
  */
 
 import type { DiagramRequest } from './diagramInput.js';
@@ -19,6 +19,8 @@ export interface RenderedDiagram {
   viewerSvg?: string;
   /** SVG markup without icons, returned as text when the caller asked for SVG. */
   svgText?: string;
+  /** What is dangerous or open in this system, in English sentences. */
+  warnings?: string[];
 }
 
 export async function fetchDiagram(
@@ -26,7 +28,7 @@ export async function fetchDiagram(
   format: 'png' | 'svg',
   fetchImpl: typeof fetch = fetch
 ): Promise<{ result: RenderedDiagram } | { error: string }> {
-  const url = `${VOLTPLAN_API_URL}/api/diagram/generate${format === 'png' ? '?format=json' : ''}`;
+  const url = `${VOLTPLAN_API_URL}/api/diagram/generate?format=json`;
   let response: Response;
   try {
     response = await fetchImpl(url, {
@@ -43,17 +45,24 @@ export async function fetchDiagram(
 
   const type = response.headers.get('content-type') ?? '';
   if (type.includes('application/json')) {
-    const body = (await response.json()) as { svg?: unknown; png?: unknown };
+    const body = (await response.json()) as { svg?: unknown; png?: unknown; warnings?: unknown };
+    const svg = typeof body.svg === 'string' && body.svg ? body.svg : undefined;
+    const warnings = Array.isArray(body.warnings) ? body.warnings.filter((w): w is string => typeof w === 'string') : [];
     return {
       result: {
-        ...(typeof body.png === 'string' && body.png ? { png: body.png } : {}),
-        ...(typeof body.svg === 'string' && body.svg ? { viewerSvg: body.svg } : {}),
+        ...(format === 'svg'
+          ? svg ? { svgText: stripEmbeddedImages(svg) } : {}
+          : {
+              ...(typeof body.png === 'string' && body.png ? { png: body.png } : {}),
+              ...(svg ? { viewerSvg: svg } : {}),
+            }),
+        ...(warnings.length > 0 ? { warnings } : {}),
       },
     };
   }
   if (type.includes('image/png')) {
     return { result: { png: Buffer.from(await response.arrayBuffer()).toString('base64') } };
   }
-  // SVG requested, or VoltPlan could not rasterize and fell back to SVG.
+  // Without the JSON mode: SVG requested, or VoltPlan could not rasterize and fell back to SVG.
   return { result: { svgText: stripEmbeddedImages(await response.text()) } };
 }

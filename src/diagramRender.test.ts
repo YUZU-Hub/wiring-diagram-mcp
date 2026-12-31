@@ -38,8 +38,16 @@ describe('fetchDiagram', () => {
     const fetchImpl = vi.fn(async () => new Response(ICON_SVG, { headers: { 'content-type': 'image/svg+xml' } }));
     const expected = { result: { svgText: '<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>' } };
     expect(await fetchDiagram(REQUEST, 'svg', fetchImpl as typeof fetch)).toEqual(expected);
-    expect(String(fetchImpl.mock.calls[0][0])).not.toContain('format=json');
     expect(await fetchDiagram(REQUEST, 'png', fetchImpl as typeof fetch)).toEqual(expected);
+  });
+
+  it('passes on the warnings about the system, for both formats', async () => {
+    const warnings = ['Stop: LiFePO4 (lithium) and AGM (lead-acid) are directly in parallel in this circuit.'];
+    const fetchImpl = vi.fn(async () => Response.json({ svg: ICON_SVG, png: 'iVBOR', warnings }));
+    expect(await fetchDiagram(REQUEST, 'png', fetchImpl as typeof fetch)).toEqual({ result: { png: 'iVBOR', viewerSvg: ICON_SVG, warnings } });
+    expect(await fetchDiagram(REQUEST, 'svg', fetchImpl as typeof fetch)).toEqual({
+      result: { svgText: '<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>', warnings },
+    });
   });
 
   it('reports the HTTP status and body of a failed render', async () => {
