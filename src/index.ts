@@ -187,10 +187,11 @@ export function createServer(ctx: { ua?: string; clean?: boolean } = {}): McpSer
       if ('error' in rendered) {
         return { isError: true, content: [{ type: 'text' as const, text: rendered.error }] };
       }
-      const { png, viewerSvg, svgText } = rendered.result;
+      const { png, viewerSvg, svgText, warnings = [] } = rendered.result;
 
       const editor = editorPrefillLink(request, !clean);
       const summary = [
+        warnings.length > 0 ? `WARNINGS, tell the user before anything is bought or connected:\n${warnings.map((w) => `- ${w}`).join('\n')}\n` : '',
         `Wiring diagram for "${request.systemName}": ${request.batteries.length} battery/batteries, ${request.chargers.length} charger(s), ${request.loads.length} load(s).`,
         request.batteries.length > 0 && request.loads.length > 0
           ? 'Shunt, main switch and low-voltage cutoff were added automatically; fuses and wire sizes are calculated from the component ratings.'
